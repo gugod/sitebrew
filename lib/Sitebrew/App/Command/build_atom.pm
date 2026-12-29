@@ -57,7 +57,7 @@ sub execute {
             $x->link($article->href);
             $x->title($article->title);
             $x->issued($article->published_at);
-            $x->author($ENV{USER});
+            $x->author($article->author // $ENV{USER});
             $x->content(
                 XML::Feed::Content->new({
                     type => 'text/html',
@@ -77,7 +77,9 @@ sub execute {
     $feed->modified( $latest_article_published_at );
     my $atom_path = $opt->{o} || ($public_path . "/atom.xml");
 
-    Sitebrew::io($atom_path)->print( $feed->as_xml );
+    # XML::Atom can return UTF-8 bytes, while Sitebrew::io encodes characters.
+    my $xml = $feed->as_xml;
+    Sitebrew::io($atom_path)->print( utf8::is_utf8($xml) ? $xml : decode_utf8($xml) );
     say "DONE: ${atom_path}";
 }
 

@@ -19,6 +19,23 @@ Features
 - xslate is the templating engine of choice.
 - generate atom feed
 
+GitHub Wiki authors
+----
+
+Set `github_wiki: true` in `.sitebrew/config.yml` to use the author of the
+latest Git commit that changed each Markdown file. Sitebrew looks up the
+name in the file's own repository, so `content` can link to a separate
+wiki checkout.
+
+In `views/article.tx`, use `$article.author` to show a byline.
+
+    : if $article.author {
+    <p>By <: $article.author :></p>
+    : }
+
+Atom entries use the same name. With wiki mode off or no Git history
+available, the page author is unset and Atom keeps using `$USER`.
+
 Examples
 ----
 

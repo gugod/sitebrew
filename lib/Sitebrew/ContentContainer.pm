@@ -5,7 +5,11 @@ use Moose;
 use utf8;
 use IO::All -utf8;
 use YAML::PP;
+use Encode qw(decode);
+use File::Basename qw(dirname basename);
+use File::Spec;
 use File::stat;
+use IPC::Open3 qw(open3);
 use Digest::SHA1 qw(sha1_hex);
 use Sitebrew;
 use DateTime;
@@ -38,6 +42,13 @@ has title => (
     isa => "Str",
     lazy => 1,
     builder => "_build_title"
+);
+
+has author => (
+    is => "ro",
+    isa => "Maybe[Str]",
+    lazy => 1,
+    builder => "_build_author",
 );
 
 has body => (
@@ -134,6 +145,28 @@ sub _build_title {
     my ($self) =  @_;
     $self->__load_file;
     return $self->title;
+}
+
+sub _build_author {
+    my ($self) = @_;
+    return undef unless Sitebrew->config->github_wiki;
+
+    # The wiki may be a separate checkout linked into the site as content/.
+    my $file = $self->content_file;
+    open my $null, '>', File::Spec->devnull or return undef;
+    my $out;
+    my $pid = eval {
+        open3(my $in, $out, '>&' . fileno($null),
+            'git', '-C', dirname($file), '--literal-pathspecs',
+            'log', '-1', '--format=%an', '--encoding=UTF-8', '--', basename($file));
+    };
+    return undef unless $pid;
+
+    my $name = <$out>;
+    waitpid($pid, 0);
+    return undef if $? || !defined $name;
+    chomp $name;
+    return length($name) ? decode('UTF-8', $name) : undef;
 }
 
 sub _build_body {
